@@ -8,6 +8,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -989,5 +991,54 @@ func TestDocument_ReplacingOneNameLeavesTheOther(t *testing.T) {
 	}
 	if design.Markdown != "# Návrh v2\n" {
 		t.Errorf("read back %q, want the replacement", design.Markdown)
+	}
+}
+
+func TestAttachDocument_FromAFileReplacesUnderTheFilesName(t *testing.T) {
+	s, api := newDocumentServer(t)
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "report.md")
+	for _, text := range []string{"# První\n", "# Druhý\n"} {
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := s.attachDocument(ctx, nil, attachDocumentIn{Card: cardID, Path: path}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if rows := api.snapshot(); len(rows) != 1 {
+		t.Fatalf("card holds %d attachments, want only the latest report: %+v", len(rows), rows)
+	}
+	_, back, err := s.readDocument(ctx, nil, readDocumentIn{Card: cardID, Filename: "report.md"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if back.Markdown != "# Druhý\n" {
+		t.Errorf("read back %q, want the second report", back.Markdown)
+	}
+}
+
+func TestAttachDocument_RefusesAnUnusableFile(t *testing.T) {
+	s, _ := newDocumentServer(t)
+	dir := t.TempDir()
+	write := func(name string, body []byte) string {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, body, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	cases := map[string]attachDocumentIn{
+		"both sources":   {Card: cardID, Path: write("a.md", []byte("# A\n")), Markdown: "# B\n"},
+		"relative path":  {Card: cardID, Path: "report.md"},
+		"not markdown":   {Card: cardID, Path: write("shot.png", []byte("# A\n"))},
+		"binary content": {Card: cardID, Path: write("bin.md", []byte{0xff, 0xfe, 0x00})},
+		"blank file":     {Card: cardID, Path: write("blank.md", []byte("  \n"))},
+	}
+	for name, in := range cases {
+		if _, _, err := s.attachDocument(context.Background(), nil, in); err == nil {
+			t.Errorf("%s: attached, want a refusal", name)
+		}
 	}
 }

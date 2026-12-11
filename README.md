@@ -96,7 +96,7 @@ absolute path.
 | `move_card` | to another column, or reorder within one | writes |
 | `comment_on_card` | post a comment | writes |
 | `read_document` | the Markdown of a document on a card | reads |
-| `attach_document` | write one, replacing the previous copy of that name | replaces |
+| `attach_document` | write one, inline or from a `.md` file, replacing the previous copy of that name | replaces |
 | `read_attachment` | any file on a card: text and images inline, the rest saved to disk | reads |
 | `download_attachment` | save any file on a card to disk and return its path | saves locally |
 | `attach_file` | upload a file of any type from this machine to a card | writes |
@@ -125,8 +125,8 @@ They are off by default so everyday sessions do not carry their schemas:
 - Downloads land in `NOETO_DOWNLOAD_DIR` (default: `noeto-attachments` in the
   system temp directory). In Docker, mount that directory at the same path on
   both sides — the plugin's config already does.
-- `attach_file` reads the path on the machine the server runs on. In Docker that
-  means only files under a mounted directory.
+- `attach_file`, and `attach_document` given a `path`, read the path on the machine the server runs on. In
+  Docker that means only files under a mounted directory.
 
 Deleting a card, column, board or label moves it to the team's trash, where it
 stays restorable for the team's retention (7 days unless an owner changes it in

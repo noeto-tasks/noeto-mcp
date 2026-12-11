@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/rotisserie/eris"
@@ -83,7 +84,9 @@ func (t *server) registerDocuments(s *mcp.Server) {
 			"apart, and what read_document asks for; it defaults to design.md. " +
 			"The file holds the Markdown itself, so read_document returns exactly what " +
 			"you wrote. The card it hangs on already carries the title, so do not repeat " +
-			"it. For a design document, write the reasoning behind the work — what was " +
+			"it. Give either markdown, or path: a .md file on this machine, which keeps a long " +
+			"report out of the conversation and is named after the file unless filename says otherwise. " +
+			"For a design document, write the reasoning behind the work — what was " +
 			"chosen, what was rejected and why, what was assumed, what is still open — " +
 			"rather than a description of what the code does, which is read from the code.",
 		Annotations: replaces(),
@@ -102,8 +105,9 @@ func (t *server) registerDocuments(s *mcp.Server) {
 
 type attachDocumentIn struct {
 	Card     string `json:"card" jsonschema:"the card id, from get_board or find_cards"`
-	Markdown string `json:"markdown" jsonschema:"the document itself; Markdown including tables and fenced code"`
-	Filename string `json:"filename,omitempty" jsonschema:"what to call it on the card; defaults to design.md, and must end in .md"`
+	Markdown string `json:"markdown,omitempty" jsonschema:"the document itself; Markdown including tables and fenced code. Not with path"`
+	Path     string `json:"path,omitempty" jsonschema:"absolute path of a .md file on this machine to attach instead of markdown"`
+	Filename string `json:"filename,omitempty" jsonschema:"what to call it on the card; must end in .md. Defaults to the file's own name with path, otherwise design.md"`
 }
 
 // attachDocument uploads the document, then removes the version it supersedes.
@@ -117,20 +121,10 @@ func (t *server) attachDocument(ctx context.Context, _ *mcp.CallToolRequest, in 
 	if err := requireID("card", in.Card); err != nil {
 		return nil, nil, err
 	}
-	if strings.TrimSpace(in.Markdown) == "" {
-		return nil, nil, &badInput{field: "markdown", want: "non-empty", got: in.Markdown}
-	}
-	if len(in.Markdown) > maxSourceBytes {
-		return nil, nil, eris.Errorf(
-			"the document is %d bytes of Markdown and the limit is %d — split it across two filenames, or cut it down",
-			len(in.Markdown), maxSourceBytes)
-	}
-	filename, err := documentFilename(in.Filename)
+	doc, filename, err := documentSource(in)
 	if err != nil {
 		return nil, nil, err
 	}
-
-	doc := []byte(in.Markdown)
 
 	// Listed before the upload, so the new document can never be among the
 	// candidates for deletion — no id comparison to get wrong, and no race with
@@ -151,6 +145,51 @@ func (t *server) attachDocument(ctx context.Context, _ *mcp.CallToolRequest, in 
 	view := &documentView{Filename: ready.Filename, Bytes: len(doc)}
 	view.Replaced, view.Note = t.removeSuperseded(ctx, previous, filename, ready.UploadedByID)
 	return nil, view, nil
+}
+
+func documentSource(in attachDocumentIn) ([]byte, string, error) {
+	path := strings.TrimSpace(in.Path)
+	if path == "" {
+		filename, err := documentFilename(in.Filename)
+		if err != nil {
+			return nil, "", err
+		}
+		return []byte(in.Markdown), filename, checkDocument("markdown", in.Markdown)
+	}
+	if in.Markdown != "" {
+		return nil, "", &badInput{field: "path", want: "either markdown or path, not both", got: in.Path}
+	}
+	if !filepath.IsAbs(path) {
+		return nil, "", &badInput{field: "path", want: "an absolute path to a .md file on this machine", got: in.Path}
+	}
+	name := in.Filename
+	if strings.TrimSpace(name) == "" {
+		name = filepath.Base(path)
+	}
+	filename, err := documentFilename(name)
+	if err != nil {
+		return nil, "", err
+	}
+	body, err := readUploadable(path)
+	if err != nil {
+		return nil, "", err
+	}
+	if !utf8.Valid(body) {
+		return nil, "", eris.Errorf("%s is not UTF-8 text — attach it with attach_file instead", path)
+	}
+	return body, filename, checkDocument("path", string(body))
+}
+
+func checkDocument(field, markdown string) error {
+	if strings.TrimSpace(markdown) == "" {
+		return &badInput{field: field, want: "a non-empty document", got: markdown}
+	}
+	if len(markdown) > maxSourceBytes {
+		return eris.Errorf(
+			"the document is %d bytes of Markdown and the limit is %d — split it across two filenames, or cut it down",
+			len(markdown), maxSourceBytes)
+	}
+	return nil
 }
 
 // removeSuperseded deletes the copies the new document replaces, and reports
