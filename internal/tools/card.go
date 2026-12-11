@@ -29,7 +29,8 @@ const clear = "none"
 
 func (t *server) registerCards(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "get_card",
+		Name:  "get_card",
+		Title: "Read card",
 		Description: "Read one card in full: its description, its comment thread, and " +
 			"the files attached to it by name. get_board gives you titles; this gives " +
 			"you the detail behind one of them, and the filenames read_attachment takes.",
@@ -37,7 +38,8 @@ func (t *server) registerCards(s *mcp.Server) {
 	}, t.getCard)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "create_card",
+		Name:  "create_card",
+		Title: "Create card",
 		Description: "Add a card to a column. The board and column may be named; " +
 			"assignee and labels are resolved by name too.",
 		// Not idempotent: calling it twice leaves two cards.
@@ -45,7 +47,8 @@ func (t *server) registerCards(s *mcp.Server) {
 	}, t.createCard)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "update_card",
+		Name:  "update_card",
+		Title: "Update card",
 		Description: "Change a card's title, description, assignee, priority, due date " +
 			"or labels. Omitted fields are left alone. Send \"none\" to clear the " +
 			"assignee, priority or due date. Use move_card to change its column.",
@@ -55,7 +58,8 @@ func (t *server) registerCards(s *mcp.Server) {
 	}, t.updateCard)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "move_card",
+		Name:  "move_card",
+		Title: "Move card",
 		Description: "Move a card to another column, or reorder it within one. " +
 			"Position is relative: give before_card or after_card to place it next to " +
 			"a specific card; with neither it goes to the bottom of the column.",
@@ -66,6 +70,7 @@ func (t *server) registerCards(s *mcp.Server) {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "comment_on_card",
+		Title:       "Comment on card",
 		Description: "Post a comment on a card, as the account the access token belongs to.",
 		// Not idempotent: calling it twice posts the comment twice.
 		Annotations: writes(false),

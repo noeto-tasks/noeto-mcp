@@ -12,6 +12,8 @@
 //	NOETO_API_URL       the API root, default http://localhost:8081/api/v1
 //	NOETO_DOWNLOAD_DIR  where download_attachment saves files, default
 //	                    noeto-attachments in the system temp directory
+//	NOETO_BOARD_SETUP   1 or true adds the tools that create and configure
+//	                    boards, columns and labels
 //
 // The token is bound to the team it was issued in, so one process serves one
 // team. That is deliberate on the API's side — it is what makes the blast
@@ -25,6 +27,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -56,6 +59,11 @@ func main() {
 		// harder to read, not easier. Nothing aggregates these.
 		log.Fatal(eris.ToString(err, true))
 	}
+}
+
+func boardSetupEnabled() bool {
+	enabled, err := strconv.ParseBool(strings.TrimSpace(os.Getenv("NOETO_BOARD_SETUP")))
+	return err == nil && enabled
 }
 
 func run() error {
@@ -90,8 +98,8 @@ func run() error {
 		Name:    "noeto",
 		Title:   "Noeto boards",
 		Version: version,
-	}, nil)
-	tools.Register(server, noeto.New(apiURL, token), downloads)
+	}, &mcp.ServerOptions{Instructions: tools.Instructions})
+	tools.Register(server, noeto.New(apiURL, token), downloads, boardSetupEnabled())
 
 	// Stop cleanly when the host goes away, so an interrupted agent does not
 	// leave a process holding a token.

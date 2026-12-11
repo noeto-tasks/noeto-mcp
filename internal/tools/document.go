@@ -75,7 +75,8 @@ const (
 
 func (t *server) registerDocuments(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "attach_document",
+		Name:  "attach_document",
+		Title: "Attach document",
 		Description: "Attach a Markdown document to a card as a file, replacing the previous " +
 			"one of the same name that this token uploaded. " +
 			"Name it with filename — that is what tells two documents on the same card " +
@@ -89,7 +90,8 @@ func (t *server) registerDocuments(s *mcp.Server) {
 	}, t.attachDocument)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "read_document",
+		Name:  "read_document",
+		Title: "Read document",
 		Description: "Read back a document attached to a card by attach_document. " +
 			"Give the filename it was written under; it defaults to design.md. " +
 			"Call it before writing over one, so a second pass builds on " +

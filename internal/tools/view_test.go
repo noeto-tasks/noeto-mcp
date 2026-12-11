@@ -126,3 +126,26 @@ func TestCardView_DropsInternalFields(t *testing.T) {
 		}
 	}
 }
+
+func TestBoardView_ShowsColumnRules(t *testing.T) {
+	limit, idle := 3, 3*86400
+	detail := &noeto.BoardDetail{
+		Board: noeto.Board{ID: "b1", Name: "Roadmap"},
+		Columns: []noeto.Column{
+			{ID: "c1", Name: "Review", Position: 0, WipLimit: &limit,
+				AutoAssignMode: "member", AutoAssignUserID: str("u1"),
+				StaleAfterSeconds: &idle, StaleTargetColumnID: str("c2")},
+			{ID: "c2", Name: "Done", Position: 1, AutoAssignMode: "creator"},
+		},
+	}
+
+	view := newNames(nil, []noeto.Member{{UserID: "u1", Name: "Anna"}}).board(detail)
+
+	review, done := view.Columns[0], view.Columns[1]
+	if review.WipLimit != 3 || review.AutoAssign != "Anna" || review.StaleMove != "after 3d to Done" {
+		t.Errorf("review rules = %+v", review)
+	}
+	if done.AutoAssign != "the card's creator" || done.StaleMove != "" || done.WipLimit != 0 {
+		t.Errorf("done rules = %+v", done)
+	}
+}

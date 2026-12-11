@@ -14,22 +14,26 @@ import (
 
 func (t *server) registerBoards(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "list_boards",
+		Name:  "list_boards",
+		Title: "List boards",
 		Description: "List the boards in the team, with a card count for each. " +
 			"Start here when you do not know which board the work is on.",
 		Annotations: readOnly(),
 	}, t.listBoards)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "get_board",
+		Name:  "get_board",
+		Title: "Read board",
 		Description: "Read a whole board: its columns in order, and the cards in each " +
-			"column in the order they appear on screen. Assignees and labels are given " +
+			"column in the order they appear on screen, with each column's rules (WIP limit, " +
+			"auto-assign, stale move). Assignees and labels are given " +
 			"by name. This is the call that gives you the card ids everything else needs.",
 		Annotations: readOnly(),
 	}, t.getBoard)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "find_cards",
+		Name:  "find_cards",
+		Title: "Find cards",
 		Description: "Search cards across every board in the team. All filters are " +
 			"optional and combine with AND. Cards in a board's final columns — done, " +
 			"canceled — are left out, since the question is nearly always what is still " +

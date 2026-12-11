@@ -1,27 +1,6 @@
-// Package tools registers the noeto tool surface on an MCP server.
-//
-// Sixteen tools, shaped by what someone asks an agent to do rather than by what
-// the API exposes. The API has thirty-five endpoints; a bridge that published
-// all of them would spend the model's context on schemas for things it will
-// never call (push subscriptions, invitation revocation, OAuth callbacks) and
-// would still leave the common jobs — "what am I working on", "move this to
-// done" — as multi-call sequences the model has to assemble.
-//
-// So the surface is small and the tools are verbs. What is deliberately absent:
-//
-//   - Creating boards, columns, and labels. An agent that sets a board up from
-//     scratch is a different job from one that works on an existing board, and
-//     including it costs every conversation the schema for something almost
-//     none of them will use.
-//   - Deletion of anything a person made. Destroying work on a model's
-//     judgement is a poor trade against the convenience; a card in the wrong
-//     column is recoverable and a deleted one is not. The deletes that exist
-//     touch only files this token's own account uploaded: attach_document
-//     replacing its previous copy, and delete_attachment.
-//
-// Every file tool fetches or uploads inside this process and answers with
-// contents or a local path, because a presigned link is a short-lived bearer
-// credential a model must never be handed.
+// Package tools registers the noeto tool surface on an MCP server: verbs shaped
+// by what someone asks an agent to do, not a mirror of the API. The reasoning
+// behind what is and is not exposed is in docs/internals.md.
 package tools
 
 import (
@@ -39,8 +18,9 @@ type server struct {
 	downloads string
 }
 
-// Register adds every noeto tool to s.
-func Register(s *mcp.Server, api *noeto.Client, downloads string) {
+// Register adds the noeto tools to s; boardSetup adds those that create and
+// configure boards, columns and labels.
+func Register(s *mcp.Server, api *noeto.Client, downloads string, boardSetup bool) {
 	t := &server{api: api, downloads: downloads}
 	t.registerBoards(s)
 	t.registerCards(s)
@@ -50,6 +30,10 @@ func Register(s *mcp.Server, api *noeto.Client, downloads string) {
 	t.registerUploads(s)
 	t.registerDeletes(s)
 	t.registerTeam(s)
+	t.registerTrash(s)
+	if boardSetup {
+		t.registerBoardSetup(s)
+	}
 }
 
 // readOnly and writes describe what a tool does to the board, so a host can

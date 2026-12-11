@@ -10,7 +10,8 @@ import (
 
 func (t *server) registerTeam(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "list_members",
+		Name:  "list_members",
+		Title: "List team members",
 		Description: "List the people in the team. Every write tool accepts a member " +
 			"by name or email, so this is mainly for answering \"who is on this team\" " +
 			"and for disambiguating when two people share a first name.",
@@ -18,7 +19,8 @@ func (t *server) registerTeam(s *mcp.Server) {
 	}, t.listMembers)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "whoami",
+		Name:  "whoami",
+		Title: "Who am I",
 		Description: "Who this server's access token belongs to — the member behind every " +
 			"write these tools make. Use it to attribute work, to filter a board down to " +
 			"that person's own cards, or to assign a card to them. Never infer this from a " +

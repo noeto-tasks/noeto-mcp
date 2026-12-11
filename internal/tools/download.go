@@ -15,7 +15,8 @@ import (
 
 func (t *server) registerDownloads(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "download_attachment",
+		Name:  "download_attachment",
+		Title: "Download attachment",
 		Description: "Save a file attached to a card to disk, whatever its type, and get back " +
 			"the path it was saved to. read_attachment already does this for whatever it cannot " +
 			"show inline; call this to get a file onto disk even when it could. Give the filename as get_card lists it. " +

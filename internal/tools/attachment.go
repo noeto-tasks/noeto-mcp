@@ -55,7 +55,8 @@ const (
 
 func (t *server) registerAttachments(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "read_attachment",
+		Name:  "read_attachment",
+		Title: "Read attachment",
 		Description: "Read a file attached to a card, whatever its type. get_card lists what " +
 			"is on one; give the filename from there. Text comes back as text, Markdown as " +
 			"Markdown exactly as read_document would give it, and an image as an image. " +

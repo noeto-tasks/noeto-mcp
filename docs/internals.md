@@ -5,14 +5,13 @@ that are not obvious from the outside.
 
 ## Tool annotations
 
-Each tool carries the MCP spec's annotations, so a host can tell the reads from
-the writes and the one save to disk without being told, and skip the approval
-prompt on the reads. None of the writes reaches past the one team the token
-belongs to, and only `attach_document` and `delete_attachment` are destructive —
-the first deletes the copy it supersedes, the second the file it is given — so a
-host can ask first. That matters because the absent-field
-defaults say the opposite: a tool that ships no annotations is assumed
-destructive and open-world.
+Each tool carries the MCP spec's annotations and a display title, so a host can
+tell the reads from the writes without being told, and skip the approval prompt
+on the reads. None of the writes reaches past the one team the token belongs to.
+The destructive ones — `attach_document` (the copy it supersedes),
+`delete_attachment` and `move_to_trash` — say so, so a host can ask first.
+That matters because the absent-field defaults say the opposite: a tool that
+ships no annotations is assumed destructive and open-world.
 
 ## Names, not ids — except for the card
 
@@ -92,16 +91,36 @@ The filename is the uploader's, so it is stripped of any directory part and of
 control characters before it touches the disk. Saving the same file again
 replaces the earlier copy.
 
-## What it deliberately does not do
+## Server instructions and column rules
 
-- **Create boards, columns or labels.** Setting a board up is a different job
-  from working one, and those schemas would cost every conversation context it
-  will not use.
-- **Delete anything somebody else made.** A card in the wrong column is
-  recoverable; a deleted one is not. `delete_attachment` removes only a file
-  this token's own account uploaded — even for a manager, whom the API would let
-  delete any file — so a model can undo its own account's work and nothing more.
-  Cards and comments cannot be deleted at all.
+The rules every tool shares — who "me" is, names versus ids, `none` clears —
+are sent once as the server's `instructions`, so a host hands them to the model
+at connect time instead of the model inferring them from sixteen descriptions.
+`get_board` reports each column's WIP limit, auto-assign and idle-card move,
+because a model that cannot see them moves a card and is surprised by who it
+landed on.
+
+## Deleting goes through the trash
+
+A deleted board, column, card or label is not gone: the API moves it, with
+everything inside it, to the team's trash, where any member can restore it until
+the team's retention (1–90 days, default 7) runs out. That is what makes
+`move_to_trash` safe enough to offer at all: a wrong delete is one
+`restore_from_trash` away. It is still annotated destructive, so a host asks
+first, and the subject must be given by id like every other subject — except a
+label, which no view shows by id, so a label may be named together with its
+board. Emptying the trash early is left to owners and admins in the web app;
+this server never deletes anything for good except files its own account
+uploaded.
+
+## Board setup is opt-in
+
+Creating and configuring boards, columns and labels is a different job from
+working on a board, and those five schemas would cost every conversation
+context it will not use. They register only with `NOETO_BOARD_SETUP` set.
+Column positions in the API are free numbers rather than indexes, so a position
+given to `add_column` or `configure_column` is a 1-based place and the server
+renumbers the board to match.
 
 ## Why `make smoke` exists
 

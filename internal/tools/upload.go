@@ -22,7 +22,8 @@ const maxUploadBytes = 256 << 20
 
 func (t *server) registerUploads(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "attach_file",
+		Name:  "attach_file",
+		Title: "Attach file",
 		Description: "Attach a file from this machine to a card, whatever its type — a screenshot, " +
 			"a PDF, a log, an archive. Give its absolute path; it goes up under its own name " +
 			"unless filename says otherwise. It is added beside what is already on the card, " +

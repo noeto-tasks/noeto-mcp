@@ -26,6 +26,30 @@ import (
 //
 // It only reads. A test that creates cards on whatever board it finds would be
 // a test nobody dares run against anything but an empty database.
+func TestSmoke_TrashContractHolds(t *testing.T) {
+	token := os.Getenv("NOETO_TOKEN")
+	if token == "" {
+		t.Skip("NOETO_TOKEN not set — skipping the live contract check")
+	}
+	apiURL := os.Getenv("NOETO_API_URL")
+	if apiURL == "" {
+		apiURL = "http://localhost:8081/api/v1"
+	}
+
+	trash, err := noeto.New(apiURL, token).ListTrash(context.Background())
+	if err != nil {
+		t.Fatalf("list trash: %v", err)
+	}
+	if trash.RetentionDays < 1 {
+		t.Errorf("retention_days did not decode: %d", trash.RetentionDays)
+	}
+	for _, e := range trash.Entries {
+		if e.ID == "" || e.Kind == "" || e.PurgeAt.IsZero() {
+			t.Errorf("trash entry did not decode: %+v", e)
+		}
+	}
+}
+
 func TestSmoke_ContractStillHolds(t *testing.T) {
 	token := os.Getenv("NOETO_TOKEN")
 	if token == "" {

@@ -3,8 +3,9 @@
 [![noeto-tasks/noeto-mcp MCP server](https://glama.ai/mcp/servers/noeto-tasks/noeto-mcp/badges/score.svg)](https://glama.ai/mcp/servers/noeto-tasks/noeto-mcp)
 
 An MCP server that lets an AI agent work a [noeto](https://noeto.online/?ref=github) kanban
-board: read it, create and update cards, move them, comment, and keep a written
-document on a card.
+board: read it, create and update cards, move them, comment, keep a written
+document on a card, delete into the team's trash and restore from it — and,
+when switched on, set boards up.
 
 ![Claude Code files a bug card, moves a card to In Progress and comments a plan, while the noeto board updates beside it](docs/demo.gif)
 
@@ -100,6 +101,20 @@ absolute path.
 | `download_attachment` | save any file on a card to disk and return its path | saves locally |
 | `attach_file` | upload a file of any type from this machine to a card | writes |
 | `delete_attachment` | remove a file this token's account uploaded | deletes |
+| `move_to_trash` | delete a card, column, board or label into the team's trash | deletes, restorable |
+| `list_trash` | what was deleted, and when it is purged for good | reads |
+| `restore_from_trash` | put a deleted object back where it was | writes |
+
+With `NOETO_BOARD_SETUP=1` the server also offers the tools that shape a board.
+They are off by default so everyday sessions do not carry their schemas:
+
+| tool | what it does |
+|---|---|
+| `create_board` | a board with its columns in order and its labels |
+| `update_board` | rename it or change its description |
+| `add_column` | a new column, at the end or at a position |
+| `configure_column` | name, position, initial/final, WIP limit, auto-assign, idle-card move |
+| `add_label` | a new label with a colour |
 
 - Boards, columns, labels and people can be named: `move_card(card, column: "Done")`.
   The card itself needs its id, so a typo can never edit the wrong card.
@@ -113,10 +128,11 @@ absolute path.
 - `attach_file` reads the path on the machine the server runs on. In Docker that
   means only files under a mounted directory.
 
-It deliberately **cannot delete anything somebody else made** — only files its own
-account uploaded — and does not create
-boards, columns or labels. The reasoning behind these and the other choices is in
-[docs/internals.md](docs/internals.md).
+Deleting a card, column, board or label moves it to the team's trash, where it
+stays restorable for the team's retention (7 days unless an owner changes it in
+noeto). Nothing it deletes is gone for good except files its own account
+uploaded, and it cannot empty the trash. The reasoning behind these and the
+other choices is in [docs/internals.md](docs/internals.md).
 
 ## Development
 

@@ -2,6 +2,7 @@ package tools
 
 import (
 	"sort"
+	"strconv"
 	"time"
 
 	"noeto-mcp/internal/noeto"
@@ -47,9 +48,13 @@ type columnView struct {
 	// Reported only when true, so a board reads as a plain list of lanes until
 	// one of them is an endpoint. Initial is where new work lands; final means a
 	// card here is no longer work, which is what find_cards leaves out.
-	Initial bool       `json:"initial,omitempty"`
-	Final   bool       `json:"final,omitempty"`
-	Cards   []cardView `json:"cards"`
+	Initial bool `json:"initial,omitempty"`
+	Final   bool `json:"final,omitempty"`
+	// WipLimit is a warning the board shows, never enforced by the API.
+	WipLimit   int        `json:"wip_limit,omitempty"`
+	AutoAssign string     `json:"auto_assign,omitempty"`
+	StaleMove  string     `json:"stale_move,omitempty"`
+	Cards      []cardView `json:"cards"`
 }
 
 // cardView is a card as a model reads it: the fields that describe the work,
@@ -285,7 +290,12 @@ func (n names) board(d *noeto.BoardDetail) boardView {
 		cv := columnView{
 			ID: col.ID, Name: col.Name,
 			Initial: col.IsInitial, Final: col.IsFinal,
-			Cards: make([]cardView, 0, len(cards)),
+			AutoAssign: n.autoAssign(col),
+			StaleMove:  staleMove(col, columns),
+			Cards:      make([]cardView, 0, len(cards)),
+		}
+		if col.WipLimit != nil {
+			cv.WipLimit = *col.WipLimit
 		}
 		for _, c := range cards {
 			cv.Cards = append(cv.Cards, n.card(c))
@@ -293,6 +303,52 @@ func (n names) board(d *noeto.BoardDetail) boardView {
 		view.Columns = append(view.Columns, cv)
 	}
 	return view
+}
+
+const (
+	autoAssignCreator = "creator"
+	autoAssignMember  = "member"
+)
+
+func (n names) autoAssign(col noeto.Column) string {
+	switch col.AutoAssignMode {
+	case autoAssignCreator:
+		return "the card's creator"
+	case autoAssignMember:
+		if col.AutoAssignUserID == nil {
+			return ""
+		}
+		if name, ok := n.member[*col.AutoAssignUserID]; ok {
+			return name
+		}
+		return "(former member)"
+	default:
+		return ""
+	}
+}
+
+// staleMove reads "after 3d to Done", or nothing when the rule is off — the API
+// treats a clock without a target, or a target without a clock, as off.
+func staleMove(col noeto.Column, board []noeto.Column) string {
+	if col.StaleAfterSeconds == nil || *col.StaleAfterSeconds <= 0 || col.StaleTargetColumnID == nil {
+		return ""
+	}
+	target := columnIndex(board)[*col.StaleTargetColumnID]
+	if target == "" {
+		return ""
+	}
+	return "after " + idlePeriod(*col.StaleAfterSeconds) + " to " + target
+}
+
+func idlePeriod(seconds int) string {
+	const day, hour = 86400, 3600
+	if seconds%day == 0 {
+		return strconv.Itoa(seconds/day) + "d"
+	}
+	if seconds%hour == 0 {
+		return strconv.Itoa(seconds/hour) + "h"
+	}
+	return strconv.Itoa(seconds/60) + "m"
 }
 
 func (n names) comments(list []noeto.Comment) []commentView {

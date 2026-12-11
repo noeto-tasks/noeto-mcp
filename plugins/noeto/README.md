@@ -46,8 +46,9 @@ that one yourself; the [repository README](../../README.md) has the command.
 
 ## What you get
 
-**Fourteen MCP tools** — read the board, create and update cards, move them,
-comment, and keep a written document on a card. The
+**Nineteen MCP tools** — read the board, create and update cards, move them,
+comment, keep a written document on a card, and delete into the team's trash
+and restore from it; five more set boards up when `NOETO_BOARD_SETUP=1`. The
 [repository README](../../README.md) documents the whole surface.
 
 **Formatted card lists, without typing a command.** Ask in plain language —

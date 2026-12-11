@@ -32,8 +32,13 @@ type Column struct {
 	// may be final, because Hotovo and Zrušeno both mean the card is done being
 	// work. Absent on a deployment older than the API that added them, which
 	// reads as false — no lane is terminal, and nothing gets filtered out.
-	IsInitial bool `json:"is_initial"`
-	IsFinal   bool `json:"is_final"`
+	IsInitial           bool    `json:"is_initial"`
+	IsFinal             bool    `json:"is_final"`
+	WipLimit            *int    `json:"wip_limit"`
+	AutoAssignMode      string  `json:"auto_assign_mode"`
+	AutoAssignUserID    *string `json:"auto_assign_user_id"`
+	StaleAfterSeconds   *int    `json:"stale_after_seconds"`
+	StaleTargetColumnID *string `json:"stale_target_column_id"`
 }
 
 type Card struct {

@@ -12,7 +12,8 @@ import (
 
 func (t *server) registerDeletes(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
-		Name: "delete_attachment",
+		Name:  "delete_attachment",
+		Title: "Delete attachment",
 		Description: "Delete a file from a card — only one this token's own account uploaded, " +
 			"such as a wrong attach_file. Give the filename as get_card lists it. When the " +
 			"card holds several of that name, the newest of your own goes and the answer " +
