@@ -8,11 +8,11 @@
     "url": "https://github.com/noeto-tasks/noeto-mcp",
     "source": "github"
   },
-  "version": "0.7.0",
+  "version": "0.7.1",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/noeto-tasks/noeto-mcp:v0.7.0",
+      "identifier": "ghcr.io/noeto-tasks/noeto-mcp:v0.7.1",
       "transport": {
         "type": "stdio"
       },
