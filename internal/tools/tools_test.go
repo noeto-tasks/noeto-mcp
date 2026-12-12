@@ -488,7 +488,37 @@ func TestMoveCard_SendsNoRank(t *testing.T) {
 		t.Errorf("a rank leaked into the move: %s", fake.patched["move"])
 	}
 	if !strings.Contains(string(fake.patched["move"]), otherID) {
-		t.Errorf("after_card_id missing: %s", fake.patched["move"])
+		t.Errorf("the neighbour is missing: %s", fake.patched["move"])
+	}
+}
+
+func TestMoveCard_SendsTheNeighbourAsTheAPINamesIt(t *testing.T) {
+	cases := []struct {
+		name          string
+		in            moveCardIn
+		before, after string
+	}{
+		{"above a card, which then comes after it", moveCardIn{Card: cardID, BeforeCard: otherID}, "", otherID},
+		{"below a card, which then comes before it", moveCardIn{Card: cardID, AfterCard: otherID}, otherID, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s, fake := newServer(t)
+			if _, _, err := s.moveCard(context.Background(), nil, c.in); err != nil {
+				t.Fatal(err)
+			}
+			var move struct {
+				BeforeCardID string `json:"before_card_id"`
+				AfterCardID  string `json:"after_card_id"`
+			}
+			if err := json.Unmarshal(fake.patched["move"], &move); err != nil {
+				t.Fatalf("no move in the patch: %v", err)
+			}
+			if move.BeforeCardID != c.before || move.AfterCardID != c.after {
+				t.Errorf("before_card_id = %q, after_card_id = %q; want %q and %q",
+					move.BeforeCardID, move.AfterCardID, c.before, c.after)
+			}
+		})
 	}
 }
 

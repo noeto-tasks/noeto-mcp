@@ -324,7 +324,9 @@ func (t *server) moveCard(ctx context.Context, _ *mcp.CallToolRequest, in moveCa
 		return nil, nil, err
 	}
 
-	move := noeto.Move{BeforeCardID: in.BeforeCard, AfterCardID: in.AfterCard}
+	// The API names a neighbour by where it ends up: before_card_id is the card
+	// above the moved one. This tool names it by where the moved card goes.
+	move := noeto.Move{BeforeCardID: in.AfterCard, AfterCardID: in.BeforeCard}
 	if in.Column != "" {
 		columnID, err := match("column", in.Column, columnIndex(board.Columns))
 		if err != nil {
