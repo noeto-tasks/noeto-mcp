@@ -90,8 +90,11 @@ type cardView struct {
 // is the kind of thing that reads fine and gets used wrong.
 type cardDetailView struct {
 	cardView
-	Description string        `json:"description,omitempty"`
-	Thread      []commentView `json:"thread,omitempty"`
+	Description string `json:"description,omitempty"`
+	// Moved by a person's edit or move, never by a comment or a metadata-only
+	// patch: what an agent compares with the time of its own last pass.
+	Updated string        `json:"updated"`
+	Thread  []commentView `json:"thread,omitempty"`
 	// Files names what cardView only counts, and shadows that count on the way
 	// out. On one card the names are the thing — they are what read_attachment
 	// is addressed by; get_board and find_cards keep the number, where a list

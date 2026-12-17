@@ -64,6 +64,7 @@ type Card struct {
 	CommentCount    int               `json:"comment_count"`
 	AttachmentCount int               `json:"attachment_count"`
 	Metadata        map[string]string `json:"metadata"`
+	UpdatedAt       time.Time         `json:"updated_at"`
 }
 
 type Label struct {

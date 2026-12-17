@@ -71,7 +71,8 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 				"id": cardID, "board_id": boardID, "column_id": todoID,
 				"title": "Fix the login bug", "description": "It 500s on Safari.",
 				"assignee_user_id": michalID, "label_ids": []string{bugID}, "rank": "b",
-				"metadata": map[string]string{"branch": "fix/safari-login"},
+				"metadata":   map[string]string{"branch": "fix/safari-login"},
+				"updated_at": "2026-08-02T10:30:00Z",
 			},
 			"comments": []any{
 				map[string]any{"id": "x", "author_name": "Anna Novak", "body": "Reproduced.", "created_at": "2026-08-01T09:00:00Z"},

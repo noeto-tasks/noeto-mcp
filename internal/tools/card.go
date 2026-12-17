@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -56,7 +57,8 @@ func (t *server) registerCards(s *mcp.Server) {
 			"metadata is where you keep short facts for your own next pass on the card — " +
 			"a branch, a pull request, which step of the work is done — as string keys and " +
 			"string values. It is merged: the keys you send are set, a key sent as \"none\" " +
-			"is removed, every other key stays. The team can see it, so never put secrets in it.",
+			"is removed, every other key stays. Changing only metadata is not activity on the card: " +
+			"it moves neither its updated time nor its idle clock. The team can see it, so never put secrets in it.",
 		// Idempotent: the arguments are the field values, not a delta, so a
 		// repeat sets them to what they already are.
 		Annotations: writes(true),
@@ -137,6 +139,7 @@ func (t *server) getCard(ctx context.Context, _ *mcp.CallToolRequest, in cardIn)
 		view.Note = "the files on this card could not be listed: " + onCard.err.Error()
 	}
 	view.Metadata = detail.Card.Metadata
+	view.Updated = detail.Card.UpdatedAt.Format(time.RFC3339)
 	view.Board = board.Board.Name
 	view.Column = columnIndex(board.Columns)[detail.Card.ColumnID]
 	return nil, &view, nil

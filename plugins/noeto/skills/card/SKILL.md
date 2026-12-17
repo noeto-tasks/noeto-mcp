@@ -21,7 +21,7 @@ Turn one noeto card into implemented work, and put the context, the questions an
 
 **Language.** Everything that lands on the card — every comment and the whole design document — is written in the language of the card, never in yours and never in the user's when the two differ. Talk to the user in the language they use; write to the board in the language the board already speaks.
 
-**The card's language is the language of its description**, which is where the requirement was actually written. When the description is too short to tell, take it from the comment thread, then from the title. A card written in Czech whose title happens to carry an English product name is still a Czech card. If the card genuinely gives you nothing to go on, ask — one question is cheaper than a document the team cannot read.
+**The card's language is the language of its description**, which is where the requirement was actually written. When the description is too short to tell, take it from the comment thread, then from the title. A card written in Czech whose title happens to carry an English product name is still a Czech card. If the card genuinely gives you nothing to go on, ask — one question is cheaper than a document the team cannot read. Keep the answer in `card.lang` and reuse it next time, unless the description has changed since `card.seen_at`.
 
 **Every comment opens with the same line**, whichever step writes it: `🤖 **Claude Code** — <what this comment is>`. The access token comments as a real person — noeto has no bot account — so that marker is the only thing telling the team an agent wrote the text.
 
@@ -32,6 +32,25 @@ Turn one noeto card into implemented work, and put the context, the questions an
 - **Do not restate the card.** Whoever reads the comment has the card open.
 - **Bullets when there is more than one point**, one line each.
 - A comment past five lines needs a reason, and "there was a lot to say" is not one.
+
+**The card's metadata is your notebook, not the card's state.** People run this card: they move it, reassign it, rewrite it and answer on it between your runs, and none of that tells you. So:
+
+- **Never store what people control** — column, assignee, description, labels, the thread — **nor anything derived from it**, such as a phase or a "blocked" flag. Read those live on every run; the column already says where the card is and the assignee whose turn it is.
+- **Store only what you alone know**, under these keys and no others:
+
+  | key | value | written in |
+  |---|---|---|
+  | `card.lang` | the card's language, e.g. `cs` | step 2 |
+  | `card.asked_at` | `when` of your questions comment | step 3, Branch A |
+  | `card.repos` | repository names, comma-separated | step 4 |
+  | `card.route` | `poc` or `implementation` | step 4 |
+  | `card.plan.next` | id of the first plan step not `done` | step 5 |
+  | `card.commits` | `repo@sha`, comma-separated | step 5 |
+  | `card.seen_at` | the end of your last pass — see step 6 | step 6, on every run |
+
+- **A note is a hint, never the truth.** Where it disagrees with the card, the card wins and you rewrite the note. Nobody can edit metadata in the web app, so a stale note stays stale until you fix it.
+- **Nothing a person needs lives only here.** Metadata is folded away in the card view. Decisions, questions and results still go into comments and documents.
+- Write it with `update_card(card, metadata: {…})` — the keys you send are set, `"none"` removes one, the rest stay. A metadata-only write is not activity: it does not move the card's `updated` time or keep an idle card from its column's stale move.
 
 ---
 
@@ -45,6 +64,12 @@ Read everything before deciding anything.
    - `$ARGUMENTS` is empty → **run the `card-lists` skill** and let it render the choice, then ask which card it is. A card list has one shape in this plugin; do not build a second one here. Finished cards are already out of that list — a board says which of its columns are final and `find_cards` leaves those out. If the list is too long to choose from, say so and suggest `/card <text>`.
 
 2. **`get_card`** — the description **and the whole comment thread**. Not the description alone. The thread is where the requirement actually lives once anyone has discussed it.
+
+   **Then read its `metadata` against the card.** No `card.seen_at` means a first run. Otherwise:
+   - `updated` later than `card.seen_at` → somebody changed the card itself since your last pass. Treat every note about the requirement as unconfirmed and read the description as new.
+   - comments whose `when` is later than `card.seen_at` → the discussion moved; read them first and say what they change.
+   - `card.asked_at` set and a later comment that does not open with the 🤖 marker → your questions may be answered. Not "by somebody else": your comments carry the token owner's name, and that person may be the one answering. No such comment → they are still open; say so and stop rather than asking again.
+   - the card is no longer where your notes leave it — `card.commits` set but the card back in an early column, or reassigned away from the token's owner — the people on the board decided something. Ask the user what happened rather than carrying on from the notes.
 
 3. **`read_document`** — a previous pass may have left a design document on the card, under the default name `design.md`. If it is there, its Markdown is the record of what was already decided and rejected; build on it instead of starting over. "No such document" is a normal answer, not an error, and its message lists what the card does hold.
 
@@ -143,7 +168,8 @@ Do **not** ask when the answer is in the code, in the thread, in the design docu
 1. `comment_on_card` with **only genuinely new questions**, and with whatever step 2 settled folded into the same comment. Read the thread first: `comment_on_card` is not idempotent and there is no way to edit or delete a comment, so a duplicate question is permanent noise on someone else's board. Ask few, ask precisely, and say what you would do by default if nobody answers.
 2. `update_card(assignee: …)` — the author of the last comment, **unless that author is you**: comments from this workflow are posted in the context of the user running it, so the last comment on a card this skill has already touched is often its own. Assigning it back to them sends the signal nowhere. Check with `whoami` and fall through to whoever created the card. That is the pull signal: nothing in noeto will notify anyone, so the assignee is the only thing that says "your turn".
 3. **Do not move the card.** A question is not progress.
-4. Stop. Tell the user which card is now waiting on whom, and that re-running `/card <id>` after an answer picks it up again.
+4. Set `card.asked_at` to the `when` of the questions comment, as `get_card` shows it.
+5. Stop. Tell the user which card is now waiting on whom, and that re-running `/card <id>` after an answer picks it up again.
 
 #### Branch B — clear
 
@@ -153,7 +179,7 @@ Post the comment step 2 asked for, if there is one to post, then continue to ste
 
 ### 4. Route, design document, optional plan, then implementation
 
-1. **Pick the repository.** The listing in the context above is the candidate set: the git working trees beside you, or `(this directory itself)` when you are already standing in the repository — in which case there is nothing to pick and nothing to change directory to. Otherwise infer the target from the card and **confirm it before changing directory** — a card that reads like API work can turn out to be a frontend fix. If the card genuinely spans two repositories, that is **two implementation runs and two commits**, not one; say so and take them in order.
+1. **Pick the repository.** The listing in the context above is the candidate set: the git working trees beside you, or `(this directory itself)` when you are already standing in the repository — in which case there is nothing to pick and nothing to change directory to. Otherwise infer the target from the card and **confirm it before changing directory** — a card that reads like API work can turn out to be a frontend fix. If the card genuinely spans two repositories, that is **two implementation runs and two commits**, not one; say so and take them in order. Note the confirmed set in `card.repos`, and on the next run offer it as the default rather than inferring again.
 
 2. **Settle how it gets built**, before writing anything down — the route is part of the design, not a delivery detail. Two of them, and the card decides which one is honest:
 
@@ -161,6 +187,8 @@ Post the comment step 2 asked for, if there is one to post, then continue to ste
    - **Full implementation** — planning, tests, review, code that stays. Right when the card is work that ships.
 
    **Ask which one**, with `AskUserQuestion` — it is two discrete options. Skip the question only when the card or step 2 already answered it: "zkusit, jestli to jde" is a proof of concept, acceptance criteria are an implementation. Say which one you read it as either way.
+
+   Note the answer in `card.route`. It is what the report comment in step 5 needs to say, and what a later run needs to know before it treats the code as something to build on.
 
    **Ask in the same call whether to plan it in detail**, as a second question — the two decisions are independent, and one round of questions is cheaper than two. A plan is written down and attached before any code is (item 4), and it earns its cost when the work is large enough for a workflow to drift, when the card names files that must not move, or when the run is likely to be picked up again later. It is usually not worth it for a proof of concept, whose whole point is the shortest path to an answer — offer it anyway, and say that.
 
@@ -249,6 +277,8 @@ Otherwise, after the implementation is done and the user has committed:
 
    **The `plan:` line only when there is a plan**, and when some of it is unfinished, name the ids that are — `plan: attachment plan.md (07, 08 open)`. That is what the next run continues from.
 
+   With the comment, set `card.commits` to what the comment names, and `card.plan.next` to the first id not `done` — or remove it with `"none"` when the whole plan is.
+
    **Business language, not a changelog.** Whoever asked for the work reads this, not whoever will maintain it: what they can now do that they could not before, or which problem is gone. No file, class or library names — the commit is the diff, the design document is the reasoning, and the lines above point at both.
 
    If no commit exists yet because the user has not committed, say so rather than inventing a sha.
@@ -267,6 +297,8 @@ Otherwise, after the implementation is done and the user has committed:
 
 ### 6. Close out
 
+**Record the end of the pass, on every run** — Branch A, an unfinished run and a finished one alike. Call `get_card` once more, after your last comment, move and assignment, and set `card.seen_at` to the later of its `updated` and the newest comment's `when`. Your own writes then count as seen, and anything later is somebody else's.
+
 One short summary to the user: which card, which repository, which route it was built as, whether it was planned first, by which workflow, what that verified, what went onto the card, and where the card now sits. Anything you worked around or decided alone goes here too.
 
 ---
@@ -284,6 +316,7 @@ One short summary to the user: which card, which repository, which route it was 
 - **The route — proof of concept or full implementation — is the user's call, and the workflow that runs it is whatever this installation has.** Never hardcode a workflow name, and never substitute one route for the other to make a run possible.
 - **A detailed plan is optional and also the user's call.** Its steps are contracts — a file whitelist, a checkable outcome, a command that decides it — and it is attached to the card before any code is written. Step ids are stable for the life of the card.
 - **A plan's contract is frozen; only `status` is ever rewritten.** A step that turned out to be wrong is a finding in the report comment, and replanning means new ids — never a quiet edit to what was agreed before the code existed.
+- **Metadata is your notebook, never the card's state.** Only the keys listed at the top; nothing people control, nothing derived from it; the card wins over a note.
 - **Never commit.**
 - **Never hardcode a column name.**
 - **Never move a card you asked a question about.**

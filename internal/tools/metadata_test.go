@@ -80,4 +80,7 @@ func TestGetCard_IncludesItsMetadata(t *testing.T) {
 	if card.Metadata["branch"] != "fix/safari-login" {
 		t.Errorf("metadata = %v, want the branch", card.Metadata)
 	}
+	if card.Updated != "2026-08-02T10:30:00Z" {
+		t.Errorf("updated = %q, want the card's updated_at", card.Updated)
+	}
 }
