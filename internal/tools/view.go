@@ -79,6 +79,9 @@ type cardView struct {
 	// and the nesting that makes them redundant in get_board is gone.
 	Board  string `json:"board,omitempty"`
 	Column string `json:"column,omitempty"`
+	// Left out of get_board and of an unfiltered find_cards, where every
+	// card's notes at once would bury the cards.
+	Metadata map[string]string `json:"metadata,omitempty"`
 }
 
 // cardDetailView adds what the board view leaves out: the full description and

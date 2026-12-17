@@ -31,9 +31,10 @@ func (t *server) registerCards(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:  "get_card",
 		Title: "Read card",
-		Description: "Read one card in full: its description, its comment thread, and " +
-			"the files attached to it by name. get_board gives you titles; this gives " +
-			"you the detail behind one of them, and the filenames read_attachment takes.",
+		Description: "Read one card in full: its description, its comment thread, " +
+			"the files attached to it by name, and the metadata agents keep on it. " +
+			"get_board gives you titles; this gives you the detail behind one of them, " +
+			"and the filenames read_attachment takes.",
 		Annotations: readOnly(),
 	}, t.getCard)
 
@@ -49,9 +50,13 @@ func (t *server) registerCards(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:  "update_card",
 		Title: "Update card",
-		Description: "Change a card's title, description, assignee, priority, due date " +
-			"or labels. Omitted fields are left alone. Send \"none\" to clear the " +
-			"assignee, priority or due date. Use move_card to change its column.",
+		Description: "Change a card's title, description, assignee, priority, due date, " +
+			"labels or metadata. Omitted fields are left alone. Send \"none\" to clear the " +
+			"assignee, priority or due date. Use move_card to change its column.\n\n" +
+			"metadata is where you keep short facts for your own next pass on the card — " +
+			"a branch, a pull request, which step of the work is done — as string keys and " +
+			"string values. It is merged: the keys you send are set, a key sent as \"none\" " +
+			"is removed, every other key stays. The team can see it, so never put secrets in it.",
 		// Idempotent: the arguments are the field values, not a delta, so a
 		// repeat sets them to what they already are.
 		Annotations: writes(true),
@@ -131,9 +136,26 @@ func (t *server) getCard(ctx context.Context, _ *mcp.CallToolRequest, in cardIn)
 		// because the extra failed would be the wrong way round.
 		view.Note = "the files on this card could not be listed: " + onCard.err.Error()
 	}
+	view.Metadata = detail.Card.Metadata
 	view.Board = board.Board.Name
 	view.Column = columnIndex(board.Columns)[detail.Card.ColumnID]
 	return nil, &view, nil
+}
+
+// metadataPatch turns the clear sentinel into the null the API removes a key on.
+func metadataPatch(in map[string]string) map[string]*string {
+	if len(in) == 0 {
+		return nil
+	}
+	patch := make(map[string]*string, len(in))
+	for key, value := range in {
+		if isClear(value) {
+			patch[key] = nil
+			continue
+		}
+		patch[key] = &value
+	}
+	return patch
 }
 
 type createCardIn struct {
@@ -203,13 +225,14 @@ func (t *server) createCard(ctx context.Context, _ *mcp.CallToolRequest, in crea
 }
 
 type updateCardIn struct {
-	Card        string   `json:"card" jsonschema:"the card id, from get_board or find_cards"`
-	Title       string   `json:"title,omitempty"`
-	Description string   `json:"description,omitempty" jsonschema:"replaces the whole description; Markdown is supported"`
-	Assignee    string   `json:"assignee,omitempty" jsonschema:"a team member by name email or id, or \"none\" to unassign"`
-	Priority    string   `json:"priority,omitempty" jsonschema:"low, medium, high, or \"none\" to clear"`
-	Due         string   `json:"due,omitempty" jsonschema:"YYYY-MM-DD, or \"none\" to clear"`
-	Labels      []string `json:"labels,omitempty" jsonschema:"replaces the card's labels entirely; an empty list removes them all"`
+	Card        string            `json:"card" jsonschema:"the card id, from get_board or find_cards"`
+	Title       string            `json:"title,omitempty"`
+	Description string            `json:"description,omitempty" jsonschema:"replaces the whole description; Markdown is supported"`
+	Assignee    string            `json:"assignee,omitempty" jsonschema:"a team member by name email or id, or \"none\" to unassign"`
+	Priority    string            `json:"priority,omitempty" jsonschema:"low, medium, high, or \"none\" to clear"`
+	Due         string            `json:"due,omitempty" jsonschema:"YYYY-MM-DD, or \"none\" to clear"`
+	Labels      []string          `json:"labels,omitempty" jsonschema:"replaces the card's labels entirely; an empty list removes them all"`
+	Metadata    map[string]string `json:"metadata,omitempty" jsonschema:"keys to set on the card's metadata; the value \"none\" removes a key, keys not sent are kept. Keys are 1-64 characters of letters, digits, '_', '.', '-' and ':'"`
 }
 
 func (t *server) updateCard(ctx context.Context, _ *mcp.CallToolRequest, in updateCardIn) (*mcp.CallToolResult, *cardView, error) {
@@ -277,6 +300,7 @@ func (t *server) updateCard(ctx context.Context, _ *mcp.CallToolRequest, in upda
 		}
 		patch.LabelIDs = &ids
 	}
+	patch.Metadata = metadataPatch(in.Metadata)
 
 	card, err := t.api.PatchCard(ctx, in.Card, patch)
 	if err != nil {
@@ -284,6 +308,7 @@ func (t *server) updateCard(ctx context.Context, _ *mcp.CallToolRequest, in upda
 	}
 
 	view := newNames(board.Labels, members).card(*card)
+	view.Metadata = card.Metadata
 	view.Board = board.Board.Name
 	view.Column = columnIndex(board.Columns)[card.ColumnID]
 	return nil, &view, nil

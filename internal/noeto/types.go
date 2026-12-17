@@ -60,9 +60,10 @@ type Card struct {
 	// Rank is the LexoRank sort key. Read to order a column; never shown to the
 	// model and never sent back — moves are expressed as before/after another
 	// card and the server assigns the rank.
-	Rank            string `json:"rank"`
-	CommentCount    int    `json:"comment_count"`
-	AttachmentCount int    `json:"attachment_count"`
+	Rank            string            `json:"rank"`
+	CommentCount    int               `json:"comment_count"`
+	AttachmentCount int               `json:"attachment_count"`
+	Metadata        map[string]string `json:"metadata"`
 }
 
 type Label struct {
@@ -118,6 +119,8 @@ type CardPatch struct {
 	DueDate     any       `json:"due_date,omitempty"`
 	LabelIDs    *[]string `json:"label_ids,omitempty"`
 	Move        *Move     `json:"move,omitempty"`
+	// Merged by the API: a value sets the key, nil removes it, unnamed keys stay.
+	Metadata map[string]*string `json:"metadata,omitempty"`
 }
 
 // Move places a card. Position is expressed relative to its neighbours rather

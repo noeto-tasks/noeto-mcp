@@ -8,4 +8,5 @@ const Instructions = `Noeto is a kanban tracker. This server works one team's bo
 - In update tools an omitted argument leaves a field unchanged; the word "none" clears it.
 - A column marked final (done, canceled) holds finished work; find_cards leaves it out unless asked. A column marked initial is where new work lands.
 - Keep a card's longer write-ups (designs, plans, reports) as a Markdown document with attach_document, and read them back with read_document, instead of long comments.
+- Keep short facts for your own next pass on a card (a branch, a pull request, which step is done) in its metadata through update_card; get_card shows it and find_cards searches it.
 - Write only what the user asked for: every write is visible to the whole team under the token owner's name.`

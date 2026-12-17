@@ -39,7 +39,8 @@ func (t *server) registerBoards(s *mcp.Server) {
 			"canceled — are left out, since the question is nearly always what is still " +
 			"to do; pass include_done or name that column to see them. Use this for " +
 			"questions like \"what is assigned to me\" or \"what is overdue\"; use " +
-			"get_board when you already know the board and want to see its shape.",
+			"get_board when you already know the board and want to see its shape. " +
+			"With a metadata filter the matching cards carry their metadata.",
 		Annotations: readOnly(),
 	}, t.findCards)
 }
@@ -75,15 +76,16 @@ func (t *server) getBoard(ctx context.Context, _ *mcp.CallToolRequest, in getBoa
 }
 
 type findCardsIn struct {
-	Text      string `json:"text,omitempty" jsonschema:"match against card titles and descriptions, case-insensitive"`
-	Assignee  string `json:"assignee,omitempty" jsonschema:"a team member by name email or id; the literal 'none' finds unassigned cards"`
-	Label     string `json:"label,omitempty" jsonschema:"a label name"`
-	Priority  string `json:"priority,omitempty" jsonschema:"low, medium or high"`
-	Column    string `json:"column,omitempty" jsonschema:"a column name, matched across boards"`
-	Board     string `json:"board,omitempty" jsonschema:"restrict to one board, by name or id"`
-	DueBefore string `json:"due_before,omitempty" jsonschema:"YYYY-MM-DD; cards due on or before this day"`
-	DueAfter  string `json:"due_after,omitempty" jsonschema:"YYYY-MM-DD; cards due on or after this day"`
-	Overdue   bool   `json:"overdue,omitempty" jsonschema:"only cards whose due date has passed"`
+	Text      string            `json:"text,omitempty" jsonschema:"match against card titles and descriptions, case-insensitive"`
+	Assignee  string            `json:"assignee,omitempty" jsonschema:"a team member by name email or id; the literal 'none' finds unassigned cards"`
+	Label     string            `json:"label,omitempty" jsonschema:"a label name"`
+	Priority  string            `json:"priority,omitempty" jsonschema:"low, medium or high"`
+	Column    string            `json:"column,omitempty" jsonschema:"a column name, matched across boards"`
+	Board     string            `json:"board,omitempty" jsonschema:"restrict to one board, by name or id"`
+	DueBefore string            `json:"due_before,omitempty" jsonschema:"YYYY-MM-DD; cards due on or before this day"`
+	DueAfter  string            `json:"due_after,omitempty" jsonschema:"YYYY-MM-DD; cards due on or after this day"`
+	Overdue   bool              `json:"overdue,omitempty" jsonschema:"only cards whose due date has passed"`
+	Metadata  map[string]string `json:"metadata,omitempty" jsonschema:"only cards whose metadata has every one of these keys, with a value containing the given text, case-insensitive; an empty value matches any value"`
 	// Off by default because the question behind almost every call is "what is
 	// still to do", and a board's finished lanes outgrow its working ones within
 	// weeks. Naming a column explicitly overrides it — asking for Hotovo and
@@ -180,9 +182,14 @@ func (t *server) findCards(ctx context.Context, _ *mcp.CallToolRequest, in findC
 				continue
 			case dueAfter != nil && (c.DueDate == nil || c.DueDate.Before(*dueAfter)):
 				continue
+			case !metadataMatches(c.Metadata, in.Metadata):
+				continue
 			}
 
 			view := render.card(c)
+			if len(in.Metadata) > 0 {
+				view.Metadata = c.Metadata
+			}
 			// Results span boards, so each card says where it lives — the
 			// nesting that makes this redundant in get_board is gone here.
 			view.Board = d.Board.Name
@@ -210,6 +217,16 @@ func (t *server) findCards(ctx context.Context, _ *mcp.CallToolRequest, in findC
 		out = []cardView{}
 	}
 	return nil, &cardList{Cards: out}, nil
+}
+
+func metadataMatches(metadata, want map[string]string) bool {
+	for key, text := range want {
+		value, ok := metadata[key]
+		if !ok || !strings.Contains(strings.ToLower(value), strings.ToLower(strings.TrimSpace(text))) {
+			return false
+		}
+	}
+	return true
 }
 
 // scope is the set of boards to search: one named board, or all of them.

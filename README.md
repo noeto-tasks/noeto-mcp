@@ -87,12 +87,12 @@ absolute path.
 |---|---|---|
 | `list_boards` | the team's boards, with card counts | reads |
 | `get_board` | one board: columns in order and the cards in them | reads |
-| `find_cards` | search every board by text, assignee, label, priority, column, due date | reads |
-| `get_card` | one card in full, with comments and the files on it | reads |
+| `find_cards` | search every board by text, assignee, label, priority, column, due date, metadata | reads |
+| `get_card` | one card in full, with comments, the files on it and its metadata | reads |
 | `list_members` | who is on the team | reads |
 | `whoami` | which member the token belongs to | reads |
 | `create_card` | add a card to a column | writes |
-| `update_card` | title, description, assignee, priority, due date, labels | writes |
+| `update_card` | title, description, assignee, priority, due date, labels, metadata | writes |
 | `move_card` | to another column, or reorder within one | writes |
 | `comment_on_card` | post a comment | writes |
 | `read_document` | the Markdown of a document on a card | reads |
@@ -120,6 +120,11 @@ They are off by default so everyday sessions do not carry their schemas:
   The card itself needs its id, so a typo can never edit the wrong card.
 - `none` clears a field: `update_card(card, due: "none")`. An omitted argument
   leaves it alone.
+- A card's metadata is where an agent keeps short facts for its next pass — a
+  branch, a pull request, a finished step — as string keys and values.
+  `update_card(card, metadata: {pr: "…", phase: "none"})` sets `pr`, removes
+  `phase` and keeps every other key; `find_cards(metadata: {pr: ""})` finds the
+  cards that have one. The whole team can see it, so it is no place for secrets.
 - Documents and text files are shown inline up to 512 KB, images up to 1.5 MB.
   Bigger files and other types are saved to disk and answered with the path.
 - Downloads land in `NOETO_DOWNLOAD_DIR` (default: `noeto-attachments` in the

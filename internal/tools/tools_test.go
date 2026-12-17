@@ -71,6 +71,7 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 				"id": cardID, "board_id": boardID, "column_id": todoID,
 				"title": "Fix the login bug", "description": "It 500s on Safari.",
 				"assignee_user_id": michalID, "label_ids": []string{bugID}, "rank": "b",
+				"metadata": map[string]string{"branch": "fix/safari-login"},
 			},
 			"comments": []any{
 				map[string]any{"id": "x", "author_name": "Anna Novak", "body": "Reproduced.", "created_at": "2026-08-01T09:00:00Z"},
@@ -120,6 +121,7 @@ func serveBoard(w http.ResponseWriter, _ *http.Request) {
 				"assignee_user_id": michalID, "created_by_user_id": annaID, "priority": "high",
 				"due_date": "2026-08-14T00:00:00Z", "label_ids": []string{bugID},
 				"rank": "b", "comment_count": 1,
+				"metadata": map[string]string{"branch": "fix/safari-login", "phase": "review"},
 			},
 			map[string]any{
 				"id": otherID, "board_id": boardID, "column_id": doingID,
@@ -416,7 +418,7 @@ func TestUpdateCard_OmittedFieldsAreAbsent(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, field := range []string{"assignee_user_id", "priority", "due_date", "label_ids"} {
+	for _, field := range []string{"assignee_user_id", "priority", "due_date", "label_ids", "metadata"} {
 		if _, present := fake.patched[field]; present {
 			t.Errorf("%s was sent on a title-only update: %s", field, fake.patched[field])
 		}
