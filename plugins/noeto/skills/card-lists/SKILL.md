@@ -1,6 +1,6 @@
 ---
 name: card-lists
-description: How to present noeto cards to a person. Use whenever the answer is a list of cards — "my cards", "what am I working on", "what is on the board", "what is overdue", "what is assigned to X", "what should I do next" — and whenever a noeto card list is about to be shown for any other reason. Takes an optional argument: a team member whose cards to list, or the word for "all" to list the whole team; no argument means the person's own cards. Covers resolving who "me" is, which single call to make, and the table to render.
+description: Present noeto cards as a table. Use whenever a list of cards is the answer or is about to be shown — "my cards", "what is on the board", "what is overdue", "what is assigned to X", "what should I do next". Argument - a team member, or "all" for the whole team; none means the person's own cards.
 version: 1.2.0
 argument-hint: [team member | all]
 ---
