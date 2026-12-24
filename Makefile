@@ -26,11 +26,11 @@ VERSION ?= $(shell git describe --tags --exact-match 2>/dev/null || echo $(GIT_S
 IMAGE := ghcr.io/noeto-tasks/noeto-mcp
 
 # Update via: curl -s https://api.github.com/repos/golangci/golangci-lint/releases/latest | grep '"tag_name"'
-GOLANGCI_LINT_VERSION := v2.14.0
+GOLANGCI_LINT_VERSION := v2.16.0
 GOLANGCI_LINT := ./bin/golangci-lint
 
 # Update via: curl -s https://api.github.com/repos/goreleaser/goreleaser/releases/latest | grep '"tag_name"'
-GORELEASER_VERSION := v2.17.1
+GORELEASER_VERSION := v2.20.7
 GORELEASER := ./bin/goreleaser
 
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.11.0
